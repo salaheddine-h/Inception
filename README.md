@@ -1,8 +1,8 @@
-![Architecture](inception-architecture.png)
-
 # Inception
 
 > A system administration project from **42 School** -- deploying a small infrastructure using **Docker** and **Docker Compose**, with each service running in its own dedicated container.
+
+![Architecture](inception-architecture.png)
 
 ---
 
