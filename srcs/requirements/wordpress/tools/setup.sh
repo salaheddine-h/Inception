@@ -1,21 +1,45 @@
 #!/bin/bash
 
-set -ex
+# Ila chi command fchlat, wa9ef script.
+set -e
 
 cd /var/www/html
 
-# Wait for MariaDB
-echo " Waiting for MariaDB..."
-until nc -z "$DB_HOST" 3306; do sleep 1; done
-echo " MariaDB is up."
+echo "Waiting for MariaDB to be fully ready..."
 
-# ── Download WordPress via WP-CLI ──────────────────────────────
+# mysql = programme bash kayhder m3a MariaDB.
+#
+# -h = Host (fin kayna MariaDB)
+# -u = User
+# -p = Password
+# -e = Execute had SQL command bla ma ndkhol l mysql shell.
+#
+# until = b9a 3awed had command hta tnj7.
+#
+# SELECT 1 = simple SQL query bash n3rf wach MariaDB
+# katsma3 l requests. Ma bghinach data, bghina ghir ntestiw connection.
+
+until mysql \
+    -h "$DB_HOST" \
+    -u "$DB_USER" \
+    -p"$DB_PASS" \
+    -e "SELECT 1"
+do
+    # MariaDB mazal mawjdach.
+    # Tsenna 2 seconds, b3d 3awed jarrb.
+    sleep 2
+done
+
+echo "MariaDB is fully ready."
+
+# Download WordPress if not exists
+# Core = WordPress aslo
 if [ ! -f wp-login.php ]; then
-    echo "⬇  Downloading WordPress..."
+    echo "Downloading WordPress..."
     wp core download --allow-root
 fi
 
-# ── Create wp-config.php ───────────────────────────────────────
+# Create wp-config.php if missing
 if [ ! -f wp-config.php ]; then
     echo "Creating wp-config.php..."
     wp config create \
@@ -25,15 +49,19 @@ if [ ! -f wp-config.php ]; then
         --dbhost="$DB_HOST" \
         --allow-root
 
-    # Redis constants
-    wp config set WP_REDIS_HOST     redis          --allow-root
-    wp config set WP_REDIS_PORT     6379 --raw     --allow-root
-    wp config set WP_REDIS_CLIENT   phpredis       --allow-root
+    # Tell WordPress where Redis is.
+    wp config set WP_REDIS_HOST redis --allow-root
+    # Redis port.
+    wp config set WP_REDIS_PORT 6379 --raw --allow-root
+    # phpredis = Chno extension li ghadi nhder biha m3a Redis?
+    wp config set WP_REDIS_CLIENT phpredis --allow-root
 fi
 
-# ── Install WordPress (DB tables + admin account) ──────────────
-if ! wp core is-installed --allow-root 2>/dev/null; then
-    echo " Installing WordPress..."
+# Check if WordPress is already installed in the database.
+if ! wp core is-installed --allow-root; then
+    echo "Installing WordPress..."
+    # Finish the initial WordPress setup.
+    # Create database tables and the administrator account.
     wp core install \
         --url="$SITE_URL" \
         --title="$SITE_TITLE" \
@@ -42,32 +70,25 @@ if ! wp core is-installed --allow-root 2>/dev/null; then
         --admin_email="$ADMIN_EMAIL" \
         --skip-email \
         --allow-root
+else
+    echo "WordPress already installed."
 fi
 
-# ── Create regular user if missing ────────────────────────────
-if ! wp user get "$REGULAR_USER" --allow-root &>/dev/null; then
-    echo " Creating user '$REGULAR_USER'..."
-    wp user create "$REGULAR_USER" "$REGULAR_EMAIL" \
-        --role="$REGULAR_ROLE" \
-        --user_pass="$REGULAR_PASS" \
-        --allow-root
-fi
-
-# ── Redis Cache plugin ─────────────────────────────────────────
+# Install Redis plugin if not exists
 if [ ! -d wp-content/plugins/redis-cache ]; then
-    echo " Installing Redis Cache plugin..."
+    echo "Installing Redis Cache plugin..."
     wp plugin install /tmp/redis-cache.zip --activate --allow-root
 else
-    wp plugin activate redis-cache --allow-root 2>/dev/null || true
+    echo "Redis plugin already present."
+    wp plugin activate redis-cache --allow-root || true
 fi
 
-# Always drop stale object-cache drop-in so WP-CLI can re-enable cleanly
+# Enable Redis cache
 rm -f wp-content/object-cache.php
-
 wp redis enable --allow-root || true
 
-# Fix ownership after all WP-CLI writes
 chown -R www-data:www-data /var/www/html
 
-echo " Starting PHP-FPM..."
-exec php-fpm8.4 -F
+echo "Starting PHP-FPM..."
+
+exec php-fpm8.2 -F

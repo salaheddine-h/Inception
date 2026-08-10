@@ -1,8 +1,13 @@
+﻿
+
+
+
+
+
+
 # Inception
 
 > A system administration project from **42 School** -- deploying a small infrastructure using **Docker** and **Docker Compose**, with each service running in its own dedicated container.
-
-![Architecture](inception-architecture.png)
 
 ---
 
@@ -19,7 +24,7 @@ This project sets up a fully functional WordPress website served over HTTPS, usi
 | **Adminer**   | Database administration UI        | 8080 (host)     |
 | **FTP**       | Passive file transfer service     | 21, 21100-21110 |
 
-All images are built from **Debian trixie** and orchestrated via `docker compose`.
+All images are built from **Debian bookworm** and orchestrated via `docker compose`.
 
 ---
 
@@ -170,20 +175,20 @@ https://yourlogin.42.fr
 ## Services
 
 ### NGINX
-- Built from `debian:trixie`
+- Built from `debian:bookworm`
 - On startup, generates a self-signed RSA-2048 certificate valid for 365 days via `openssl`
 - Only accepts **TLSv1.2** and **TLSv1.3** -- older protocols are disabled
 - Routes all `.php` requests to WordPress over FastCGI on port 9000
 - Serves static files directly from the shared `wordpress_data` volume
 
 ### WordPress
-- Built from `debian:trixie`
+- Built from `debian:bookworm`
 - Runs **PHP 7.4-FPM** listening on TCP port 9000 (not a Unix socket)
-- On first start: downloads the trixie WordPress tarball, extracts it, and writes `wp-config.php` from environment variables
+- On first start: downloads the bookworm WordPress tarball, extracts it, and writes `wp-config.php` from environment variables
 - Uses `netcat` to poll MariaDB on port 3306 and waits for it to be ready before starting PHP-FPM
 
 ### MariaDB
-- Built from `debian:trixie`
+- Built from `debian:bookworm`
 - On first start: initialises the data directory with `mysql_install_db`, spins up a temporary instance to create the database, WordPress user, and root password, then restarts normally
 - Binds to `0.0.0.0` so WordPress can reach it over the Docker network
 - Data is persisted in a named Docker volume (`mariadb_data`)
@@ -191,19 +196,19 @@ https://yourlogin.42.fr
 ## Bonus
 
 ### Redis
-- Built from `debian:trixie` and runs `redis-server` without protected mode
+- Built from `debian:bookworm` and runs `redis-server` without protected mode
 - Listens on port `6379` inside the Docker network and is not published to the host
 - Used as an in-memory cache backend for WordPress to reduce repeated database work and speed up page delivery
 - Communicates with WordPress over the private `inception` bridge network
 
 ### Adminer
-- Built from `debian:trixie` and exposes its web interface on host port `8080`
+- Built from `debian:bookworm` and exposes its web interface on host port `8080`
 - Connects directly to MariaDB through the Docker network, using the database container name as the host
 - Provides a lightweight browser-based interface for managing the WordPress database without entering the MariaDB container
 - Useful for inspecting tables, running queries, and verifying database state during development
 
 ### FTP
-- Built from `debian:trixie` and powered by `vsftpd`
+- Built from `debian:bookworm` and powered by `vsftpd`
 - Exposes the FTP control port on `21` and passive transfer ports on `21100-21110`
 - Uses a local `ftpuser` account created at container startup, with the working directory rooted in `/home/ftpuser/ftp`
 - Mounts the shared `wordpress_data` volume at `/var/www/html`, so uploaded files are immediately available to WordPress and NGINX

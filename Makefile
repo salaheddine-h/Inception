@@ -1,11 +1,16 @@
 NAME = inception
 COMPOSE = docker compose -f srcs/docker-compose.yml
+DATA = /home/salhali/data
 
 all: up
 
+DATA = /home/salhali/data
+
 up:
-	mkdir -p /home/salhali/data/mariadb_data /home/salhali/data/wordpress_data
-	$(COMPOSE) up --build -d
+	sudo mkdir -p $(DATA)/mariadb_data $(DATA)/wordpress_data $(DATA)/portainer_data
+	sudo chown -R 999:999 $(DATA)/mariadb_data
+	sudo chown -R $(USER):$(USER) $(DATA)/wordpress_data $(DATA)/portainer_data
+	docker compose -f srcs/docker-compose.yml up -d --build
 
 down:
 	$(COMPOSE) down
@@ -15,8 +20,8 @@ clean:
 
 fclean:
 	$(COMPOSE) down -v --rmi all
-	docker run --rm -v /home/salhali/data:/data alpine sh -c "rm -rf /data/mariadb_data /data/wordpress_data"
+	sudo rm -rf $(DATA)
 
-re: fclean all
+re: fclean up
 
 .PHONY: all up down clean fclean re

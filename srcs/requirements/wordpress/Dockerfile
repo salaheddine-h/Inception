@@ -1,16 +1,13 @@
-FROM debian:trixie
+FROM debian:bookworm
 
 RUN apt-get update && apt-get install -y \
     php \
     php-fpm \
     php-mysql \
     php-redis \
-    wget \
     curl \
     unzip \
-    netcat-openbsd \
-    redis-tools \
-    nano \
+    mariadb-client \
     && rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /run/php
@@ -25,7 +22,7 @@ RUN curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli
 # Install Redis plugin zip ahead of time (offline install in setup.sh)
 RUN curl -L -o /tmp/redis-cache.zip https://downloads.wordpress.org/plugin/redis-cache.latest-stable.zip
 
-RUN sed -i "s|listen = .*|listen = 9000|" /etc/php/8.4/fpm/pool.d/www.conf
+RUN sed -i "s|listen = .*|listen = 0.0.0.0:9000|" /etc/php/8.2/fpm/pool.d/www.conf
 
 RUN chown -R www-data:www-data /var/www/html
 
@@ -33,4 +30,5 @@ COPY tools/setup.sh /setup.sh
 RUN chmod +x /setup.sh
 
 EXPOSE 9000
+
 CMD ["/setup.sh"]

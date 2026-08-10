@@ -76,6 +76,27 @@ services:
       - "8080:8080"
     networks:
       - inception
+
+  static:
+    build:
+      context: ./requirements/bonus/static
+    container_name: static
+    restart: always
+    networks:
+      - inception
+  portainer:
+    build:
+      context: ./requirements/bonus/portainer
+    container_name: portainer
+    restart: always
+    ports:
+      - "9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    networks:
+      - inception
+
 #switch to bind mode to /home/salhali/data
 volumes:
   mariadb_data:
@@ -90,6 +111,12 @@ volumes:
       type: none
       o: bind
       device: /home/salhali/data/wordpress_data
+  portainer_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/salhali/data/portainer_data
 
 networks:
   inception:
